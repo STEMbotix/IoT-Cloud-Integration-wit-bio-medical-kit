@@ -1,0 +1,48 @@
+Complete IoT Health Monitor:
+#include <WiFiEsp.h>
+#include <ThingSpeak.h>
+#include "DHT.h"
+// WiFi Credentials
+char ssid[] = "YOUR_SSID";
+char password[] = "YOUR_PASSWORD";
+// ThingSpeak Settings
+unsigned long myChannelNumber = YOUR_CHANNEL_ID;
+const char* myWriteAPIKey = "YOUR_WRITE_API_KEY";
+#define DHTPIN 6
+#define DHTTYPE DHT11
+DHT dht(DHTPIN, DHTTYPE);
+int pulsePin = A7;
+WiFiEspClient client;
+void setup() {
+Serial.begin(9600);
+Serial1.begin(115200);
+WiFi.init(&Serial1);
+// Connect to WiFi
+while (WiFi.status() != WL_CONNECTED) {
+WiFi.begin(ssid, password);
+delay(10000);
+}
+Serial.println("WiFi connected");
+ThingSpeak.begin(client);
+dht.begin();
+}
+void loop() {
+// Read sensors
+float temp = dht.readTemperature();
+float hum = dht.readHumidity();
+int pulse = analogRead(pulsePin);
+int bpm = map(pulse, 0, 1023, 50, 150);
+// Set fields
+ThingSpeak.setField(1, bpm);
+ThingSpeak.setField(2, temp);
+ThingSpeak.setField(3, hum);
+// Write to ThingSpeak
+int x = ThingSpeak.writeFields(myChannelNumber, myWriteAPIKey);
+if (x == 200) {
+Serial.println("Channel updated successfully");
+} else {
+Serial.println("Problem updating channel");
+}
+// Wait 20 seconds before next update
+delay(20000);
+}
